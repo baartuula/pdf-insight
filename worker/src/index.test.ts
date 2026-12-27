@@ -82,7 +82,7 @@ describe('Worker', () => {
     const response = await send();
     expect(response.status).toBe(502);
     expect(await response.json()).toMatchObject({ error: { code: 'AI_INVALID' } });
-    expect(run).toHaveBeenCalledTimes(4); // dwa pytania, każde ponowione raz;
+    expect(run).toHaveBeenCalledTimes(4); // dwa pytania, każde ponowione raz
   });
 
   it('nie zdradza szczegółów awarii, ale rozpoznaje dzienny limit', async () => {
