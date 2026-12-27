@@ -1,3 +1,7 @@
+import { useState } from 'react';
+
+const VISIBLE_ROWS = 12;
+
 interface Props {
   title: string;
   empty: string;
@@ -5,6 +9,9 @@ interface Props {
 }
 
 export function FactTable({ title, empty, rows }: Props) {
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll ? rows : rows.slice(0, VISIBLE_ROWS);
+
   return (
     <section>
       <h2>{title}</h2>
@@ -19,7 +26,7 @@ export function FactTable({ title, empty, rows }: Props) {
             </tr>
           </thead>
           <tbody>
-            {rows.map(([value, context]) => (
+            {visible.map(([value, context]) => (
               <tr key={`${value} ${context}`}>
                 <td className="fact-value">{value}</td>
                 <td>{context}</td>
@@ -27,6 +34,11 @@ export function FactTable({ title, empty, rows }: Props) {
             ))}
           </tbody>
         </table>
+      )}
+      {visible.length < rows.length && (
+        <button className="link" type="button" onClick={() => setShowAll(true)}>
+          Pokaż wszystkie ({rows.length})
+        </button>
       )}
     </section>
   );
