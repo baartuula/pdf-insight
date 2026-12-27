@@ -16,12 +16,12 @@ export const documentTypes = ['faktura', 'umowa', 'oferta', 'raport', 'inne'] as
 const amountSchema = z.object({ value: z.number(), currency, context: text });
 const dateSchema = z.object({ date: isoDate, context: text });
 
-const facts = {
+/** Pierwsze pytanie do modelu: fakty do wypisania. */
+export const factsSchema = z.object({
   entities: z.object({ organizations: z.array(text), people: z.array(text) }),
   amounts: z.array(amountSchema),
   dates: z.array(dateSchema),
-  keywords: z.array(text),
-};
+});
 
 const description = {
   language: z.string().regex(/^[a-z]{2}$/, 'Język musi być kodem ISO 639-1'),
@@ -30,16 +30,13 @@ const description = {
   date: isoDate.nullable(),
 };
 
-/** Opis całości. Zdania są osobno, żeby schemat pilnował ich liczby (3-5). */
+/** Drugie pytanie do modelu: opis całości. Zdania są osobno, żeby schemat pilnował ich liczby (3-5). */
 export const overviewSchema = z.object({
   ...description,
   summarySentences: z.array(text).min(3).max(5),
   keyPoints: z.array(text).min(3).max(7),
   keywords: z.array(text),
 });
-
-/** Wszystko, o co prosimy model przy jednym fragmencie dokumentu. */
-export const modelOutputSchema = z.object({ ...overviewSchema.shape, ...facts });
 
 /** Końcowy wynik: format z briefu plus jedno dodane pole, pagesWithoutText. */
 export const analysisSchema = z.object({
@@ -51,7 +48,8 @@ export const analysisSchema = z.object({
   }),
   summary: text,
   keyPoints: z.array(text).min(3).max(7),
-  ...facts,
+  ...factsSchema.shape,
+  keywords: z.array(text),
 });
 
 /** Zapytanie do Workera: tekst każdej strony osobno, w kolejności. */
@@ -65,7 +63,7 @@ export const errorResponseSchema = z.object({
 });
 
 export type Overview = z.infer<typeof overviewSchema>;
-export type ModelOutput = z.infer<typeof modelOutputSchema>;
+export type Facts = z.infer<typeof factsSchema>;
 export type Analysis = z.infer<typeof analysisSchema>;
 export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
 export type DocumentType = (typeof documentTypes)[number];
