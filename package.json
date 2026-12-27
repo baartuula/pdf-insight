@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "typecheck": "tsc -p tsconfig.json && tsc -p worker/tsconfig.json",
     "test": "vitest run",
-    "deploy:worker": "wrangler deploy --config worker/wrangler.jsonc"
+    "deploy:worker": "wrangler deploy --config worker/wrangler.jsonc --env=\"\""
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
