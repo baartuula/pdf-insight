@@ -60,7 +60,7 @@ export function checkText(pages: string[]): void {
   }
   if (length > MAX_TEXT_CHARS) {
     throw new AppError(
-      'Ten dokument ma za dużo tekstu (limit to 240 tys. znaków, około 100 stron). Podziel go na części.',
+      'Ten dokument ma za dużo tekstu (limit to 200 tys. znaków, około 80 stron). Podziel go na części.',
       false,
     );
   }

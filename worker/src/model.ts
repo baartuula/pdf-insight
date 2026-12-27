@@ -29,7 +29,8 @@ export function createModel(ai: Ai): RunModel {
         json_schema: { name: 'analysis', schema: toModelSchema(schema), strict: true },
       },
       chat_template_kwargs: { enable_thinking: false },
-      max_completion_tokens: 4000,
+      // Zwykła odpowiedź ma poniżej 1500 tokenów. Limit ucina odpowiedź, która się zapętliła.
+      max_completion_tokens: 2500,
       temperature: 0,
     });
     return completionSchema.parse(response).choices[0]?.message.content ?? '';

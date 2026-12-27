@@ -1,34 +1,48 @@
 import type { Facts } from '../../shared/schema';
 
-function uniqueBy<T>(items: T[], key: (item: T) => string): T[] {
-  const seen = new Map<string, T>();
-  for (const item of items) {
-    const id = key(item).toLowerCase();
-    if (!seen.has(id)) seen.set(id, item);
-  }
-  return [...seen.values()];
+const lower = (text: string) => text.toLowerCase();
+
+/** Pomija to, co wypisał już wcześniejszy fragment, np. datę umowy z nagłówka każdej strony. */
+function mergeLists<T>(lists: T[][], key: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return lists.flatMap((list) => {
+    const fresh = list.filter((item) => !seen.has(key(item)));
+    fresh.forEach((item) => seen.add(key(item)));
+    return fresh;
+  });
 }
 
-/** Łączy fakty z fragmentów w kodzie, bez modelu, żeby żadna kwota nie zginęła przy skracaniu. */
+const LEGAL_FORM = /^\s(sp\.|s\.\s?[ackj]\.|ltd|llc|inc|plc|gmbh|ag\b)/i;
+
+/** Usuwa "Kwadrat Software", gdy na liście jest też "Kwadrat Software S.A.". */
+function dropShortNames(names: string[]): string[] {
+  const isShortFormOf = (name: string, other: string) =>
+    lower(other).startsWith(lower(name)) && LEGAL_FORM.test(other.slice(name.length));
+  return names.filter((name) => !names.some((other) => isShortFormOf(name, other)));
+}
+
+/** Łączy fakty w kodzie, bez modelu, żeby żadna kwota nie zginęła przy skracaniu. */
 export function mergeFacts(parts: Facts[]): Facts {
   return {
     entities: {
-      organizations: uniqueBy(
-        parts.flatMap((part) => part.entities.organizations),
-        (name) => name,
+      organizations: dropShortNames(
+        mergeLists(
+          parts.map((part) => part.entities.organizations),
+          lower,
+        ),
       ),
-      people: uniqueBy(
-        parts.flatMap((part) => part.entities.people),
-        (name) => name,
+      people: mergeLists(
+        parts.map((part) => part.entities.people),
+        lower,
       ),
     },
-    amounts: uniqueBy(
-      parts.flatMap((part) => part.amounts),
-      (item) => `${item.value}|${item.currency}|${item.context}`,
+    amounts: mergeLists(
+      parts.map((part) => part.amounts),
+      (item) => `${item.value} ${item.currency}`,
     ),
-    dates: uniqueBy(
-      parts.flatMap((part) => part.dates),
-      (item) => `${item.date}|${item.context}`,
+    dates: mergeLists(
+      parts.map((part) => part.dates),
+      (item) => item.date,
     ),
   };
 }
@@ -51,4 +65,9 @@ export function isAmountInText(value: number, text: string): boolean {
     const decimals = fraction ? `[.,]${fraction}0*` : '([.,]0+)?';
     return new RegExp(`(?<!\\d)${grouped}${decimals}(?!\\d)${unit}`, 'i').test(text);
   });
+}
+
+/** Rok daty musi być w dokumencie. Łapie np. "12.03.2026" odczytane jako rok 1203. */
+export function isYearInText(isoDate: string, text: string): boolean {
+  return new RegExp(`(?<!\\d)${isoDate.slice(0, 4)}(?!\\d)`).test(text);
 }

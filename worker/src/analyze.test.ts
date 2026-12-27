@@ -2,9 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { facts, overview } from '../../shared/fixtures';
 import { overviewSchema } from '../../shared/schema';
 import { analyze, InvalidAiResponseError, type RunModel } from './analyze';
-import { CHUNK_CHARS } from './chunk';
+import { OVERVIEW_CHUNK_CHARS } from './chunk';
 
-const request = { fileName: 'umowa.pdf', pages: ['Wynagrodzenie: 12 500,00 zł', ''] };
+const request = {
+  fileName: 'umowa.pdf',
+  pages: ['Umowa z 01.09.2026. Wynagrodzenie: 12 500,00 zł', ''],
+};
 
 /** Atrapa modelu: osobne kolejki odpowiedzi na pytanie o opis i o fakty. Ostatnia się powtarza. */
 function fakeModel({ overviews = [overview] as unknown[], factLists = [facts] as unknown[] } = {}) {
@@ -46,8 +49,19 @@ describe('analyze', () => {
     expect((await analyze(request, model)).amounts).toEqual(facts.amounts);
   });
 
-  it('długi dokument dzieli, a fakty z fragmentów łączy bez powtórzeń', async () => {
-    const page = `Kwoty: 12 500 zł, 700 zł ${'x'.repeat(CHUNK_CHARS - 100)}`;
+  it('błędny rok zamienia na brak daty', async () => {
+    const wrong = { date: '1203-03-12', context: 'zawarcie umowy' };
+    const model = fakeModel({
+      overviews: [{ ...overview, date: wrong.date }],
+      factLists: [{ ...facts, dates: [wrong, ...facts.dates] }],
+    });
+    const result = await analyze(request, model);
+    expect(result.document.date).toBeNull();
+    expect(result.dates).toEqual(facts.dates);
+  });
+
+  it('długi dokument dzieli, a opisy i fakty z fragmentów łączy', async () => {
+    const page = `Kwoty: 12 500 zł, 700 zł ${'x'.repeat(OVERVIEW_CHUNK_CHARS - 100)}`;
     const penalty = { value: 700, currency: 'PLN', context: 'kara' };
     const model = fakeModel({
       overviews: [overview, overview, { ...overview, title: 'Tytuł całości' }],
@@ -56,7 +70,8 @@ describe('analyze', () => {
 
     const result = await analyze({ fileName: 'długi.pdf', pages: [page, page] }, model);
 
-    expect(model).toHaveBeenCalledTimes(5); // 2 fragmenty po 2 pytania i 1 łączenie
+    const overviewCalls = model.mock.calls.filter(([, schema]) => schema === overviewSchema);
+    expect(overviewCalls).toHaveLength(3); // 2 fragmenty i 1 łączenie
     expect(result.document.title).toBe('Tytuł całości');
     expect(result.amounts.map((amount) => amount.value)).toEqual([12500, 700]);
   });
