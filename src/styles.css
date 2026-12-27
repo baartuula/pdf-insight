@@ -156,6 +156,7 @@ h2 {
 .history ul {
   margin: 0.75rem 0 1rem;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.375rem;
 }
 
@@ -509,6 +510,7 @@ td {
   }
 
   .history ul {
+    grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: 13rem;
     overflow-x: auto;
