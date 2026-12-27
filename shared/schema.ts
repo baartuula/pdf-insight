@@ -3,7 +3,8 @@ import { z } from 'zod';
 // Jedno źródło prawdy o danych. Korzystają z niego Worker i przeglądarka.
 
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
-export const MAX_TEXT_CHARS = 240_000;
+// Około 80 stron. Dłuższy tekst nie zmieściłby się w limicie czasu i darmowych pytań do AI.
+export const MAX_TEXT_CHARS = 200_000;
 
 const text = z.string().trim().min(1);
 const isoDate = z.iso.date();
@@ -16,7 +17,7 @@ export const documentTypes = ['faktura', 'umowa', 'oferta', 'raport', 'inne'] as
 const amountSchema = z.object({ value: z.number(), currency, context: text });
 const dateSchema = z.object({ date: isoDate, context: text });
 
-/** Pierwsze pytanie do modelu: fakty do wypisania. */
+/** Fakty z całego dokumentu. */
 export const factsSchema = z.object({
   entities: z.object({ organizations: z.array(text), people: z.array(text) }),
   amounts: z.array(amountSchema),
@@ -29,6 +30,15 @@ const description = {
   title: text.nullable(),
   date: isoDate.nullable(),
 };
+
+/**
+ * Pierwsze pytanie do modelu: fakty z jednego fragmentu. Limity pilnują czasu odpowiedzi,
+ * bo prośbę "najwyżej 10" w samym prompcie model ignorował.
+ */
+export const fragmentFactsSchema = factsSchema.extend({
+  amounts: z.array(amountSchema).max(10),
+  dates: z.array(dateSchema).max(15),
+});
 
 /** Drugie pytanie do modelu: opis całości. Zdania są osobno, żeby schemat pilnował ich liczby (3-5). */
 export const overviewSchema = z.object({

@@ -19,17 +19,17 @@ FIELDS`;
 const OVERVIEW_FIELDS = `
 - language: ISO 639-1 code of the main language.
 - type: one of ${documentTypes.join(', ')}. Kind of the main document, not of its attachments. "faktura" is an invoice, "umowa" a contract, "oferta" an offer, "raport" a report, otherwise "inne".
-- title: title as written in the document. date: the day it was signed or issued.
+- title: title as written in the document. date: the day the document itself was signed or issued, as YYYY-MM-DD (12.03.2026 is 2026-03-12), or null if the text does not say it.
 - summarySentences: 3 to 5 full sentences, one per item: what the document is, who the parties are, what it covers, the main total amount and the period or deadline, if stated.
 - keyPoints: 3 to 7 short, concrete facts worth remembering (terms, limits, penalties, obligations) that go beyond the summary.
 - keywords: 4 to 10 topics of the document.`;
 
 const FACTS_FIELDS = `
 - entities.organizations: companies and institutions with their legal form. Software, products, brands and systems are not organizations. entities.people: full names in the base (nominative) form, without job titles. The same person in another grammatical case is a duplicate.
-- amounts: the most important sums of money, at most 20: totals, fees, advances, contractual penalties and limits. Leave out long price lists. value is a plain number (184500.00, not "184 500,00 zł"), currency an ISO 4217 code (zł is PLN), context a short description including net or gross and the period, if stated. No percentages.
-- dates: the most important specific days, at most 20, as YYYY-MM-DD with a short context. Skip dates without a day. Polish dates are DD.MM.YYYY.`;
+- amounts: the most important sums of money, at most 10: totals, fees, advances, contractual penalties and limits. Skip price lists and rate tables with many unit prices completely. value is a plain number (184500.00, not "184 500,00 zł"), currency an ISO 4217 code (zł is PLN), context a short description including net or gross and the period, if stated. No percentages.
+- dates: the most important specific days, at most 15, as YYYY-MM-DD with a short context. Skip anything without an exact day: a month ("wrzesień 2025"), a quarter or a year alone is not a date here, never turn it into the first day. Polish dates are DD.MM.YYYY, so 12.03.2026 is 2026-03-12.`;
 
-const MERGE_RULES = `The document was too long for one pass. You get JSON notes made from its consecutive fragments. Combine them into one JSON object describing the whole document. Earlier fragments usually hold the title, the parties and the signing date. Remove duplicates.`;
+const MERGE_RULES = `The document was too long for one pass. You get JSON notes made from its consecutive fragments. Combine them into one JSON object describing the whole document. The first fragment usually holds the title, the parties and the date of the document, so prefer its title and date. Remove duplicates and do not mention the fragments.`;
 
 /** Losowe id znacznika: autor PDF-a nie może go odgadnąć i "zamknąć" dokumentu wcześniej. */
 function wrap(content: string): string {
