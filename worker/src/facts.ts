@@ -57,6 +57,7 @@ const SCALES: [number, string][] = [
 /**
  * Sprawdza, czy kwota naprawdę jest w dokumencie. Zna zapisy "184 500,00", "1,234.50" i "4,2 mln".
  * Nie sprawdza opisu kwoty, tylko łapie liczby zmyślone albo policzone przez model.
+ * Kwoty 150 w zapisie "2 150" nie odrzuci: spacja może też oddzielać dwie różne liczby.
  */
 export function isAmountInText(value: number, text: string): boolean {
   return SCALES.some(([scale, unit]) => {
